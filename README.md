@@ -15,11 +15,11 @@ No widget box, no background: just the rings and their numbers, sitting on the w
 ## What it does
 
 - **Three rings**: CPU, RAM, GPU, the percentage inside, the label under it, refreshed every 1.5 s.
-- **Colour tells the load**: blue normally, yellow above 80 %, red from 95 %. All three colours can be changed.
+- **Colour tells the load**: blue normally, yellow above 80 %, red from 95 %. Each colour can be changed: presets plus hue, saturation and brightness strips, behind a "Change colour" button.
 - **Click a ring** to see what is behind it: the ten heaviest processes with their share of CPU, memory or GPU, updated live.
 - **Quit a process from the list**: hover a row and click the red ×. Hold Option to force quit a stuck process.
 - **Move them**: hold **Command** and drag. Without Command, clicks next to the rings go to the desktop as usual.
-- **Settings** (Command + right-click → Settings, or open the app again): ring size, percentage size, label size, row or column, colours, language, open at login.
+- **Settings** (Command + right-click → Settings, or open the app again): a Sizes tab (ring, percentage and label size, row or column, language, open at login) and a Colours tab.
 
 <p align="center">
   <img src="docs/settings.png" width="720" alt="Settings: sizes and colours">

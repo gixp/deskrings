@@ -410,6 +410,7 @@ final class SettingsWindow: NSObject {
     private let picker: PickerState = {
         let p = PickerState()
         p.tab = Int(ProcessInfo.processInfo.environment["DR_TAB"] ?? "0") ?? 0   // test hook
+        p.expanded = ProcessInfo.processInfo.environment["DR_OPEN"]               // test hook
         return p
     }()
     private var sink: Any?
