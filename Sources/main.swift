@@ -220,7 +220,7 @@ final class RingView: NSView {
         CATransaction.commit()
         let h = valueSize * 1.4
         // the digits' optical centre sits a little below the line box centre
-        valueLabel.frame = CGRect(x: rr.minX - 10, y: c.y - h / 2 - valueSize * 0.12, width: s + 20, height: h)
+        valueLabel.frame = CGRect(x: rr.minX - 10, y: c.y - h / 2 - valueSize * 0.05, width: s + 20, height: h)
         caption.frame = CGRect(x: 0, y: 0, width: bounds.width, height: captionSize * 1.45)
     }
 
