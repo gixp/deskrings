@@ -2,7 +2,7 @@
 // desktop. No background, on every Space, always below app windows.
 // Click a ring for the processes behind it; hold Command to move the rings.
 //
-// Colour: blue, yellow above 80 %, red from 95 %.
+// Colour: grey (by default), yellow above 80 %, red from 95 %.
 
 import AppKit
 import SwiftUI
@@ -104,25 +104,25 @@ final class DeskSettings: ObservableObject {
     @Published var colorNormal: String { didSet { d.set(colorNormal, forKey: "colorNormal") } }
     @Published var colorHigh: String { didSet { d.set(colorHigh, forKey: "colorHigh") } }
     @Published var colorCritical: String { didSet { d.set(colorCritical, forKey: "colorCritical") } }
-    func resetColors() { colorNormal = "#0A84FF"; colorHigh = "#FFD60A"; colorCritical = "#FF453A" }
+    func resetColors() { colorNormal = "#979797"; colorHigh = "#FFD60A"; colorCritical = "#FF453A" }
 
     private init() {
         // demo mode (screenshots) ignores the saved settings
         let d = ProcessInfo.processInfo.environment["DR_DEMO"] != nil ? UserDefaults(suiteName: "deskrings.demo")! : UserDefaults.standard
         func num(_ k: String, _ def: Double) -> Double { d.object(forKey: k) == nil ? def : d.double(forKey: k) }
-        ringSize = num("ringSize", 66)
-        valueSize = num("valueSize", 16)
-        captionSize = num("captionSize", 11)
-        vertical = d.bool(forKey: "vertical")
-        thickness = num("thickness", 6)
+        ringSize = num("ringSize", 44)
+        valueSize = num("valueSize", 10.2)
+        captionSize = num("captionSize", 11.5)
+        vertical = d.object(forKey: "vertical") == nil ? true : d.bool(forKey: "vertical")
+        thickness = num("thickness", 4.7)
         launchAtLogin = LoginItem.isOn
         language = d.string(forKey: "language") ?? "system"
-        colorNormal = d.string(forKey: "colorNormal") ?? "#0A84FF"
+        colorNormal = d.string(forKey: "colorNormal") ?? "#979797"
         colorHigh = d.string(forKey: "colorHigh") ?? "#FFD60A"
         colorCritical = d.string(forKey: "colorCritical") ?? "#FF453A"
     }
 
-    func resetSizes() { ringSize = 66; valueSize = 16; captionSize = 11; thickness = 6 }
+    func resetSizes() { ringSize = 44; valueSize = 10.2; captionSize = 11.5; thickness = 4.7 }
 }
 
 enum LoginItem {
@@ -542,7 +542,8 @@ final class App: NSObject, NSApplicationDelegate {
         let block = panel.convertToScreen(r.convert(r.bounds, to: nil))      // ring and its label
         let ringOnScreen = panel.convertToScreen(r.convert(r.ringRect, to: nil))
         // the list opens under the label, its left edge on the ring's left edge
-        popup.toggle(Metric(rawValue: i) ?? .cpu, near: block, leftEdge: ringOnScreen.minX)
+        popup.toggle(Metric(rawValue: i) ?? .cpu, near: block, leftEdge: ringOnScreen.minX,
+                     ringRect: ringOnScreen, column: settings.vertical)
     }
 
     func applySizes() {
@@ -580,9 +581,10 @@ final class App: NSObject, NSApplicationDelegate {
         panel.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height), display: true)
     }
 
+    // top-left corner of the desktop
     func defaultTopLeft(_ size: NSSize) -> NSPoint {
         let vf = (NSScreen.screens.first ?? NSScreen.main!).visibleFrame
-        return NSPoint(x: vf.maxX - size.width - 24, y: vf.maxY - 24)
+        return NSPoint(x: vf.minX + 28, y: vf.maxY - 32)
     }
 
     func savePosition() {

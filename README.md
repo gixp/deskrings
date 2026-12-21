@@ -7,7 +7,7 @@
 <p align="center">CPU, RAM and GPU load as three rings drawn straight on your macOS desktop.</p>
 
 <p align="center">
-  <img src="docs/rings.png" width="560" alt="DeskRings on the desktop with the CPU process list open">
+  <img src="docs/rings.png" width="440" alt="DeskRings on the desktop with the RAM process list open">
 </p>
 
 No widget box, no background: just the rings and their numbers, sitting on the wallpaper of every Space. They stay below app windows, so you see them whenever the desktop is uncovered and they never get in the way.
@@ -15,8 +15,8 @@ No widget box, no background: just the rings and their numbers, sitting on the w
 ## What it does
 
 - **Three rings**: CPU, RAM, GPU, the percentage inside, the label under it, refreshed every 1.5 s.
-- **Colour tells the load**: blue normally, yellow above 80 %, red from 95 %. Each colour can be changed: presets plus hue, saturation and brightness strips, behind a "Change colour" button.
-- **Click a ring** to see what is behind it: the ten heaviest processes with their share of CPU, memory or GPU, updated live.
+- **Colour tells the load**: grey normally, yellow above 80 %, red from 95 %. Each colour can be changed: presets plus hue, saturation and brightness strips, behind a "Change colour" button.
+- **Click a ring** to see what is behind it: the ten heaviest processes with their share of CPU, memory or GPU, updated live. In a row the list opens under the ring, its left edge on the ring's; in a column it opens beside the ring, so it never covers the others.
 - **Quit a process from the list**: hover a row and click the red ×. Hold Option to force quit a stuck process.
 - **Move them**: hold **Command** and drag. Without Command, clicks next to the rings go to the desktop as usual.
 - **Settings** (Command + right-click → Settings, or open the app again): a Sizes tab (ring, percentage and label size, ring thickness, row or column, language, open at login) and a Colours tab.
@@ -66,7 +66,7 @@ The icon is drawn by `tools/make-icon.swift`.
 
 ## На русском
 
-Три кольца нагрузки CPU, RAM и GPU прямо на рабочем столе macOS, без фона, на каждом рабочем столе и под окнами приложений. Синий цвет при обычной нагрузке, жёлтый выше 80 %, красный от 95 %, цвета меняются в настройках. Клик по кольцу показывает самые тяжёлые процессы, при наведении на строку появляется крестик, чтобы завершить процесс. Двигать: зажать Command и тащить. Установка: `./install.sh`.
+Три кольца нагрузки CPU, RAM и GPU прямо на рабочем столе macOS, без фона, на каждом рабочем столе и под окнами приложений. Серый цвет при обычной нагрузке, жёлтый выше 80 %, красный от 95 %, цвета меняются в настройках. Клик по кольцу показывает самые тяжёлые процессы, при наведении на строку появляется крестик, чтобы завершить процесс. Двигать: зажать Command и тащить. Установка: `./install.sh`.
 
 See also [Claude Glance](https://github.com/gixp/claude-glance): progress rings for Claude Code chats.
 

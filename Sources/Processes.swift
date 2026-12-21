@@ -271,6 +271,8 @@ final class PopupController {
     private var monitors: [Any] = []
     private var anchor: NSRect = .zero
     private var leftEdge: CGFloat = 0
+    private var ringRect: NSRect = .zero
+    private var column = false
     private var height: CGFloat = 0
     private var shown = false
     private var wantOpen = false
@@ -297,8 +299,10 @@ final class PopupController {
         }
     }
 
-    func toggle(_ metric: Metric, near ring: NSRect, leftEdge: CGFloat) {
+    func toggle(_ metric: Metric, near ring: NSRect, leftEdge: CGFloat, ringRect: NSRect = .zero, column: Bool = false) {
         self.leftEdge = leftEdge
+        self.ringRect = ringRect
+        self.column = column
         if isOpen && model.metric == metric { close(); return }
         model.metric = metric
         model.rows = []
@@ -374,6 +378,17 @@ final class PopupController {
     private func place() {
         let size = NSSize(width: 300, height: max(height, 60))
         let vf = (NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main!).visibleFrame
+        if column {
+            // in a column the list opens beside the ring (toward the wider side),
+            // top level with the ring's top, so it never covers the other rings
+            let right = ringRect.midX < vf.midX
+            var x = right ? anchor.maxX + 10 : anchor.minX - 10 - size.width
+            var y = ringRect.maxY - size.height
+            x = min(max(x, vf.minX + 8), vf.maxX - size.width - 8)
+            y = min(max(y, vf.minY + 8), vf.maxY - size.height - 8)
+            panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+            return
+        }
         var x = leftEdge
         var y = anchor.minY - 8 - size.height                 // below the ring
         if y < vf.minY { y = anchor.maxY + 8 }                // no room: above
