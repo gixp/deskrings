@@ -88,6 +88,7 @@ final class DeskSettings: ObservableObject {
     @Published var valueSize: Double { didSet { d.set(valueSize, forKey: "valueSize") } }
     @Published var captionSize: Double { didSet { d.set(captionSize, forKey: "captionSize") } }
     @Published var vertical: Bool { didSet { d.set(vertical, forKey: "vertical") } }
+    @Published var thickness: Double { didSet { d.set(thickness, forKey: "thickness") } }
     @Published var launchAtLogin: Bool { didSet { LoginItem.set(launchAtLogin) } }
     @Published var language: String {
         didSet {
@@ -106,12 +107,14 @@ final class DeskSettings: ObservableObject {
     func resetColors() { colorNormal = "#0A84FF"; colorHigh = "#FFD60A"; colorCritical = "#FF453A" }
 
     private init() {
-        let d = UserDefaults.standard
+        // demo mode (screenshots) ignores the saved settings
+        let d = ProcessInfo.processInfo.environment["DR_DEMO"] != nil ? UserDefaults(suiteName: "deskrings.demo")! : UserDefaults.standard
         func num(_ k: String, _ def: Double) -> Double { d.object(forKey: k) == nil ? def : d.double(forKey: k) }
         ringSize = num("ringSize", 66)
         valueSize = num("valueSize", 16)
         captionSize = num("captionSize", 11)
         vertical = d.bool(forKey: "vertical")
+        thickness = num("thickness", 6)
         launchAtLogin = LoginItem.isOn
         language = d.string(forKey: "language") ?? "system"
         colorNormal = d.string(forKey: "colorNormal") ?? "#0A84FF"
@@ -119,7 +122,7 @@ final class DeskSettings: ObservableObject {
         colorCritical = d.string(forKey: "colorCritical") ?? "#FF453A"
     }
 
-    func resetSizes() { ringSize = 66; valueSize = 16; captionSize = 11 }
+    func resetSizes() { ringSize = 66; valueSize = 16; captionSize = 11; thickness = 6 }
 }
 
 enum LoginItem {
@@ -163,7 +166,8 @@ final class RingView: NSView {
     var ringSize: CGFloat = 66
     var valueSize: CGFloat = 16 { didSet { set(current) } }
     var captionSize: CGFloat = 11 { didSet { caption.font = .systemFont(ofSize: captionSize, weight: .semibold) } }
-    var lineWidth: CGFloat { max(3, ringSize * 0.09) }
+    var thickness: CGFloat = 6
+    var lineWidth: CGFloat { min(thickness, ringSize * 0.3) }
     var preferredSize: NSSize { NSSize(width: max(ringSize, captionSize * 4) + 8, height: ringSize + captionSize + 12) }
 
     init(title: String) {
@@ -317,7 +321,8 @@ struct SliderRow: View {
             HStack {
                 Text(title).font(.system(size: 13))
                 Spacer()
-                Text("\(Int(value.rounded())) pt").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                Text(value < 10 ? String(format: "%.1f pt", value) : "\(Int(value.rounded())) pt")
+                    .font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
             }
             Slider(value: $value, in: range)
         }
@@ -339,7 +344,10 @@ struct SettingsView: View {
     @ObservedObject var picker: PickerState
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("DeskRings").font(.system(size: 17, weight: .semibold))
+            HStack(spacing: 10) {
+                Image(nsImage: appIcon).resizable().frame(width: 34, height: 34)
+                Text("DeskRings").font(.system(size: 17, weight: .semibold))
+            }
             Picker("", selection: $picker.tab) {
                 Text(t("Размеры", "Sizes")).tag(0)
                 Text(t("Цвета", "Colours")).tag(1)
@@ -352,6 +360,7 @@ struct SettingsView: View {
                     SliderRow(title: t("Размер кольца", "Ring size"), value: $s.ringSize, range: 36...140)
                     SliderRow(title: t("Размер процента", "Percentage size"), value: $s.valueSize, range: 9...40)
                     SliderRow(title: t("Размер подписи", "Label size"), value: $s.captionSize, range: 8...24)
+                    SliderRow(title: t("Толщина кольца", "Ring thickness"), value: $s.thickness, range: 2...20)
                     HStack { Spacer(); Button(t("Сбросить размеры", "Reset sizes")) { s.resetSizes() } }
                 }
                 Card {
@@ -481,7 +490,8 @@ final class App: NSObject, NSApplicationDelegate {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         // Above the wallpaper and desktop icons, below every app window.
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        panel.level = ProcessInfo.processInfo.environment["DR_FLOAT"] != nil ? .floating
+            : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.hidesOnDeactivate = false
         host = DragView(frame: .zero)
@@ -539,6 +549,7 @@ final class App: NSObject, NSApplicationDelegate {
             r.ringSize = CGFloat(settings.ringSize)
             r.valueSize = CGFloat(settings.valueSize)
             r.captionSize = CGFloat(settings.captionSize)
+            r.thickness = CGFloat(settings.thickness)
             r.needsLayout = true
         }
         layoutRings()
@@ -557,7 +568,7 @@ final class App: NSObject, NSApplicationDelegate {
                                : NSRect(x: pad + o, y: pad, width: w, height: h)
         }
         var topLeft: NSPoint
-        if d.object(forKey: "x") != nil {
+        if d.object(forKey: "x") != nil && !demoMode {
             topLeft = NSPoint(x: d.double(forKey: "x"), y: d.double(forKey: "y"))
             if !NSScreen.screens.contains(where: { $0.frame.contains(NSPoint(x: topLeft.x + 10, y: topLeft.y - 10)) }) {
                 topLeft = defaultTopLeft(size)
@@ -616,3 +627,4 @@ app.setActivationPolicy(.accessory)
 let delegate = App()
 app.delegate = delegate
 app.run()
+

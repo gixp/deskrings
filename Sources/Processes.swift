@@ -139,6 +139,7 @@ final class PopupModel: ObservableObject {
     @Published var hovered: pid_t?
     @Published var message: String?
     var onKill: (ProcRow, Bool) -> Void = { _, _ in }
+    var onHeight: (CGFloat) -> Void = { _ in }
 }
 
 // Interface language: the setting ("system", "ru", "en"), else the system's. Read at launch.
@@ -158,9 +159,6 @@ struct PopupView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(m.metric.title).font(.system(size: 13, weight: .bold))
-                Text("\(Int((m.total * 100).rounded()))%")
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Color(nsColor: loadColor(m.total)))
                 Spacer()
             }
             .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
@@ -193,7 +191,9 @@ struct PopupView: View {
         }
         .frame(width: 300)
         .fixedSize(horizontal: false, vertical: true)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in m.onHeight(h) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -270,21 +270,30 @@ final class PopupController {
     private var timer: Timer?
     private var monitors: [Any] = []
     private var anchor: NSRect = .zero
-    private lazy var measure = NSHostingController(rootView: PopupView(m: model))
+    private var height: CGFloat = 0
+    private var shown = false
+    private var wantOpen = false
     var totals: () -> [Double] = { [0, 0, 0] }
-    var isOpen: Bool { panel.isVisible }
+    var isOpen: Bool { wantOpen }
 
     init() {
         panel = PopupPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false          // the glass draws its own; a window shadow would be square
         panel.level = .popUpMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .transient]
         let host = FirstMouseHost(rootView: PopupView(m: model))
         host.sizingOptions = []
         panel.contentView = host
         model.onKill = { [weak self] row, force in self?.kill(row, force: force) }
+        // The window follows the content's real height; it appears only once that is known.
+        model.onHeight = { [weak self] h in
+            guard let self, h > 1, abs(h - self.height) > 0.5 else { return }
+            self.height = h
+            self.place()
+            self.showIfReady()
+        }
     }
 
     func toggle(_ metric: Metric, near ring: NSRect) {
@@ -296,6 +305,10 @@ final class PopupController {
         anchor = ring
         _ = sampler.sample()          // first sample starts the clock
         refreshTotals()
+        wantOpen = true
+        shown = false
+        // on screen but invisible, so SwiftUI lays the content out and reports its height
+        panel.alphaValue = 0
         place()
         panel.orderFrontRegardless()
         timer?.invalidate()
@@ -314,7 +327,26 @@ final class PopupController {
         for m in monitors { NSEvent.removeMonitor(m) }
         monitors = []
         panel.orderOut(nil)
+        wantOpen = false
+        shown = false
         model.hovered = nil
+    }
+
+    // Fade in once the list is loaded and the window has its real size.
+    private func showIfReady() {
+        guard wantOpen, !shown, !model.loading, height > 1 else { return }
+        shown = true
+        place()
+        // a short pause lets the glass render at its final size and shape,
+        // so the first visible frame is already the finished card
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self, self.wantOpen else { return }
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.14
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                self.panel.animator().alphaValue = 1
+            }
+        }
     }
 
     private func refreshTotals() { model.total = totals()[model.metric.rawValue] }
@@ -326,7 +358,7 @@ final class PopupController {
             let base: [Double] = [0.142, 0.081, 0.055, 0.031, 0.018, 0.012, 0.009, 0.006]
             model.rows = zip(names, base).enumerated().map { ProcRow(pid: pid_t(90000 + $0.offset), name: $0.element.0, value: $0.element.1) }
             model.loading = false
-            refreshTotals(); place()
+            refreshTotals(); place(); showIfReady()
             return
         }
         let all = sampler.sample()
@@ -334,10 +366,11 @@ final class PopupController {
         model.loading = false
         refreshTotals()
         place()
+        DispatchQueue.main.async { [weak self] in self?.showIfReady() }
     }
 
     private func place() {
-        let size = measure.sizeThatFits(in: NSSize(width: 300, height: 2000))
+        let size = NSSize(width: 300, height: max(height, 60))
         let vf = (NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main!).visibleFrame
         var x = anchor.midX - size.width / 2
         var y = anchor.minY - 8 - size.height                 // below the ring
@@ -360,3 +393,10 @@ final class PopupController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.refresh() }
     }
 }
+
+
+// The bundle's own icon file, read directly: the system icon cache can lag behind a rebuild.
+let appIcon: NSImage = {
+    if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let img = NSImage(contentsOf: url) { return img }
+    return NSApp.applicationIconImage
+}()
