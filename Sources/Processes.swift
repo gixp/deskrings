@@ -270,6 +270,7 @@ final class PopupController {
     private var timer: Timer?
     private var monitors: [Any] = []
     private var anchor: NSRect = .zero
+    private var leftEdge: CGFloat = 0
     private var height: CGFloat = 0
     private var shown = false
     private var wantOpen = false
@@ -296,7 +297,8 @@ final class PopupController {
         }
     }
 
-    func toggle(_ metric: Metric, near ring: NSRect) {
+    func toggle(_ metric: Metric, near ring: NSRect, leftEdge: CGFloat) {
+        self.leftEdge = leftEdge
         if isOpen && model.metric == metric { close(); return }
         model.metric = metric
         model.rows = []
@@ -372,7 +374,7 @@ final class PopupController {
     private func place() {
         let size = NSSize(width: 300, height: max(height, 60))
         let vf = (NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main!).visibleFrame
-        var x = anchor.midX - size.width / 2
+        var x = leftEdge
         var y = anchor.minY - 8 - size.height                 // below the ring
         if y < vf.minY { y = anchor.maxY + 8 }                // no room: above
         x = min(max(x, vf.minX + 8), vf.maxX - size.width - 8)

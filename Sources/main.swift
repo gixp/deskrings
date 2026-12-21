@@ -539,9 +539,10 @@ final class App: NSObject, NSApplicationDelegate {
 
     func openPopup(_ i: Int) {
         let r = rings[i]
-        let inWindow = r.convert(r.bounds, to: nil)      // ring and its label
-        let onScreen = panel.convertToScreen(inWindow)
-        popup.toggle(Metric(rawValue: i) ?? .cpu, near: onScreen)
+        let block = panel.convertToScreen(r.convert(r.bounds, to: nil))      // ring and its label
+        let ringOnScreen = panel.convertToScreen(r.convert(r.ringRect, to: nil))
+        // the list opens under the label, its left edge on the ring's left edge
+        popup.toggle(Metric(rawValue: i) ?? .cpu, near: block, leftEdge: ringOnScreen.minX)
     }
 
     func applySizes() {
