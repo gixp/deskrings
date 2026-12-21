@@ -62,7 +62,7 @@ A prebuilt zip is on the [Releases](https://github.com/gixp/deskrings/releases) 
 DR_DEMO=1 ./build/DeskRings --popup 0      # fake numbers, open the CPU list (for screenshots)
 ```
 
-The icon is drawn by `tools/make-icon.swift`.
+The icon is `docs/icon-1024.png`; `Resources/AppIcon.icns` is made from it with `iconutil`.
 
 ## На русском
 
