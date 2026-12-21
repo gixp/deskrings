@@ -7,7 +7,7 @@
 <p align="center">CPU, RAM and GPU load as three rings drawn straight on your macOS desktop.</p>
 
 <p align="center">
-  <img src="docs/rings.png" width="440" alt="DeskRings on the desktop with the RAM process list open">
+  <img src="docs/rings.png" width="760" alt="DeskRings with the RAM process list open, annotated">
 </p>
 
 No widget box, no background: just the rings and their numbers, sitting on the wallpaper of every Space. They stay below app windows, so you see them whenever the desktop is uncovered and they never get in the way.
